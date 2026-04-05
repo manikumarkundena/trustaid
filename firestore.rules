@@ -1,0 +1,85 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (required)
+    //   - role: string (required, enum: viewer, donor, volunteer, admin)
+    //   - skills: list (optional)
+    //   - location: map (optional)
+    //   - createdAt: string (required)
+    //
+    // Collection: aidRequests
+    // Document ID: {id}
+    // Fields:
+    //   - title: string (required)
+    //   - description: string (required)
+    //   - category: string (required)
+    //   - requiredAmount: number (required)
+    //   - raisedAmount: number (required)
+    //   - status: string (required)
+    //   - trustScore: number (required)
+    //   - authorUid: string (required)
+    //   - createdAt: string (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         request.auth.token.email == "manikumarkundena@gmail.com");
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.role in ['viewer', 'donor', 'volunteer', 'admin'];
+    }
+
+    function isValidAidRequest(data) {
+      return data.keys().hasAll(['title', 'description', 'category', 'requiredAmount', 'authorUid']) &&
+             data.title is string && data.title.size() < 200 &&
+             data.description is string && data.description.size() < 2000 &&
+             data.requiredAmount is number && data.requiredAmount > 0;
+    }
+
+    // Rules
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid) && isValidUser(request.resource.data) && request.resource.data.role != 'admin';
+      allow update: if (isOwner(uid) && request.resource.data.role == resource.data.role) || isAdmin();
+    }
+
+    match /aidRequests/{id} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidAidRequest(request.resource.data);
+      allow update: if isAuthenticated(); // Allow donors to update raisedAmount and admins to update status
+      allow delete: if isAdmin();
+
+      match /donations/{donationId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && request.resource.data.amount > 0;
+      }
+
+      match /updates/{updateId} {
+        allow read: if true;
+        allow create: if isAuthenticated() && (resource.data.authorUid == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "TrustAid+",
+  "description": "AI-Powered Verified Aid & Funding Network for transparent donations and volunteer matching.",
+  "requestFramePermissions": ["geolocation"]
+}

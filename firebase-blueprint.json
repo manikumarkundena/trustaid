@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and roles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["viewer", "donor", "volunteer", "admin"] },
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "location": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "AidRequest": {
+      "title": "Aid Request",
+      "description": "A request for funding or help",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string", "enum": ["medical", "education", "disaster", "hunger", "other"] },
+        "requiredAmount": { "type": "number" },
+        "raisedAmount": { "type": "number" },
+        "location": { "type": "object", "properties": { "lat": { "type": "number" }, "lng": { "type": "number" }, "address": { "type": "string" } } },
+        "proofUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "active", "completed", "rejected"] },
+        "trustScore": { "type": "number" },
+        "trustBadge": { "type": "string", "enum": ["Verified", "Risky", "Suspicious"] },
+        "aiAnalysis": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "category", "requiredAmount", "authorUid"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "A donation record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "requestId": { "type": "string" },
+        "donorUid": { "type": "string" },
+        "donorName": { "type": "string" },
+        "amount": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "donorUid", "amount"]
+    },
+    "FundUpdate": {
+      "title": "Fund Usage Update",
+      "description": "Tracking how funds are used",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "requestId": { "type": "string" },
+        "amountUsed": { "type": "number" },
+        "purpose": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "amountUsed", "purpose"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/aidRequests/{id}": { "schema": "AidRequest", "description": "Aid requests" },
+    "/aidRequests/{id}/donations/{donationId}": { "schema": "Donation", "description": "Donations for a request" },
+    "/aidRequests/{id}/updates/{updateId}": { "schema": "FundUpdate", "description": "Fund usage updates" }
+  }
+}
